@@ -770,7 +770,17 @@ int op_eor_indirect_y(CPU *cpu, uint8_t *mem)
     int page_crossed = (address & 0xFF00) != (effective_address & 0xFF00);
     return page_crossed ? 6 : 5;
 }
-
+// ADC immediate (0x69) - ADDs a value in operand to the value in the accumulator.
+int op_adc_immediate(CPU *cpu, uint8_t *mem)
+{
+    uint8_t operand = mem[cpu->PC++];
+    uint16_t result = cpu->A + operand + get_flag(cpu, FLAG_C);
+    update_carry_flag(cpu, result);
+    update_overflow_flag(cpu, cpu->A, operand, result);
+    cpu->A = result & 0xFF;
+    update_zero_negative_flags(cpu, cpu->A);
+    return 2;
+}
 // Default handler for unimplemented opcodes
 int op_unimplemented(CPU *cpu, uint8_t *mem)
 {
@@ -854,5 +864,6 @@ const OpcodeEntry opcode_table[256] = {
     [0x5d] = { op_eor_absolute_x,  "EOR Absolute X"  },
     [0x59] = { op_eor_absolute_y,  "EOR Absolute Y"  },
     [0x41] = { op_eor_indirect_x,  "EOR Indirect X"  },
-    [0x51] = { op_eor_indirect_y,  "EOR Indirect Y"  }
+    [0x51] = { op_eor_indirect_y,  "EOR Indirect Y"  },
+    [0x69] = { op_adc_immediate,   "ADC Immediate"   }
 };
