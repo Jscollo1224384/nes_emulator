@@ -24,6 +24,10 @@ typedef struct {
 void cpu_reset(CPU *cpu, uint8_t *mem);
 int  cpu_step(CPU *cpu, uint8_t *mem);   // returns cycles consumed
 void set_flag(CPU *cpu, uint8_t flag);
+uint8_t get_flag(CPU *cpu, uint8_t flag);
 void clear_flag(CPU *cpu, uint8_t flag);
 void update_zero_negative_flags(CPU *cpu, uint8_t register_value);
+void update_carry_flag(CPU *cpu, uint16_t result);
+void update_overflow_flag(CPU *cpu, uint8_t a, uint8_t operand, uint16_t result);
+
 #endif

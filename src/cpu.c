@@ -10,7 +10,7 @@ void cpu_reset(CPU *cpu, uint8_t *mem) {
     cpu->Y      = 0;                                    // Index Register (counting, offsets, loops))
     cpu->SP     = 0xFD;                                 // Stack pointer starts at 0xFD
     cpu->PC     = mem[0xFFFC] | (mem[0xFFFD] << 8);     // program counter
-    cpu->P      = 0b00110100;
+    cpu->P      = 0b00110100;       // Status flags: NV-BDIZC. Bits 5 (unused) and 4 (B) set, I (interrupt disable) set
     cpu->cycles = 0;
 }
 
@@ -39,6 +39,11 @@ void clear_flag(CPU *cpu, uint8_t flag)
     cpu->P &= ~flag;
 }
 
+uint8_t get_flag(CPU *cpu, uint8_t flag)
+{
+    return (cpu->P & flag) ? 1 : 0;
+}
+
 void update_zero_negative_flags(CPU *cpu, uint8_t register_value)
 {
     if(register_value == 0) {
@@ -51,4 +56,20 @@ void update_zero_negative_flags(CPU *cpu, uint8_t register_value)
         else
             clear_flag(cpu, FLAG_N);
     }
+}
+
+void update_carry_flag(CPU *cpu, uint16_t result)
+{
+    if(result > 0xFF)
+        set_flag(cpu, FLAG_C);
+    else
+        clear_flag(cpu, FLAG_C);
+}
+
+void update_overflow_flag(CPU *cpu, uint8_t a, uint8_t operand, uint16_t result)
+{
+    if ((~(a ^ operand) & (a ^ result)) & 0x80)
+        set_flag(cpu, FLAG_V);
+    else
+        clear_flag(cpu, FLAG_V);
 }

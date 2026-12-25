@@ -8134,6 +8134,224 @@ void test_EOR_indirect_y_returns_six_cycles_when_page_crossed(void)
 
     TEST_ASSERT_EQUAL(6, cycle);
 }
+
+/** ADC Immediate tests **********************************************************************************/
+void test_ADC_immediate_adds_accumulator_and_operand(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x42;
+    mem[0x8002] = 0x69;
+    mem[0x8003] = 0x01;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_EQUAL_HEX8(0x43, cpu.A);
+}
+
+void test_ADC_immediate_adds_carry_flag_when_set(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x42;
+    mem[0x8002] = 0x69;
+    mem[0x8003] = 0x01;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    set_flag(&cpu, FLAG_C);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_EQUAL_HEX8(0x44, cpu.A);
+}
+
+void test_ADC_immediate_sets_carry_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0xFF;
+    mem[0x8002] = 0x69;
+    mem[0x8003] = 0x01;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_C, 0b00000001, cpu.P);
+}
+
+void test_ADC_immediate_clears_carry_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x42;
+    mem[0x8002] = 0x69;
+    mem[0x8003] = 0x01;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    set_flag(&cpu, FLAG_C);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_C, 0b00000000, cpu.P);
+}
+
+void test_ADC_immediate_sets_zero_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x00;
+    mem[0x8002] = 0x69;
+    mem[0x8003] = 0x00;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_Z, 0b00000010, cpu.P);
+    TEST_ASSERT_BITS(FLAG_N, 0b00000000, cpu.P);
+}
+
+void test_ADC_immediate_sets_negative_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x80;
+    mem[0x8002] = 0x69;
+    mem[0x8003] = 0x01;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_Z, 0b00000000, cpu.P);
+    TEST_ASSERT_BITS(FLAG_N, 0b10000000, cpu.P);
+}
+
+void test_ADC_immediate_clears_zero_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x00;
+    mem[0x8002] = 0x69;
+    mem[0x8003] = 0x01;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    set_flag(&cpu, FLAG_Z);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_Z, 0b00000000, cpu.P);
+    TEST_ASSERT_BITS(FLAG_N, 0b00000000, cpu.P);
+}
+void test_ADC_immediate_clears_negative_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x00;
+    mem[0x8002] = 0x69;
+    mem[0x8003] = 0x01;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    set_flag(&cpu, FLAG_N);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_Z, 0b00000000, cpu.P);
+    TEST_ASSERT_BITS(FLAG_N, 0b00000000, cpu.P);
+}
+
+void test_ADC_immediate_sets_overflow_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x50;
+    mem[0x8002] = 0x69;
+    mem[0x8003] = 0x50;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_V, 0b01000000, cpu.P);
+}
+
+void test_ADC_immediate_clears_overflow_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x01;
+    mem[0x8002] = 0x69;
+    mem[0x8003] = 0x01;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    set_flag(&cpu,FLAG_V);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_V, 0b00000000, cpu.P);
+}
+
+void test_ADC_immediate_returns_two_cycles(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x01;
+    mem[0x8002] = 0x69;
+    mem[0x8003] = 0x01;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    int cycle = cpu_step(&cpu, mem);
+
+    TEST_ASSERT_EQUAL(2, cycle);
+}
 int main(void) {
 
     UNITY_BEGIN();
@@ -8711,6 +8929,20 @@ int main(void) {
     RUN_TEST(test_EOR_indirect_y_returns_five_cycles);
     RUN_TEST(test_EOR_indirect_y_returns_six_cycles_when_page_crossed);
 
+    //ADC Tests
+    //Addressing Modes
+    //Immediate
+    RUN_TEST(test_ADC_immediate_adds_accumulator_and_operand);
+    RUN_TEST(test_ADC_immediate_adds_carry_flag_when_set);
+    RUN_TEST(test_ADC_immediate_sets_carry_flag);
+    RUN_TEST(test_ADC_immediate_clears_carry_flag);
+    RUN_TEST(test_ADC_immediate_sets_zero_flag);
+    RUN_TEST(test_ADC_immediate_sets_negative_flag);
+    RUN_TEST(test_ADC_immediate_clears_zero_flag);
+    RUN_TEST(test_ADC_immediate_clears_negative_flag);
+    RUN_TEST(test_ADC_immediate_sets_overflow_flag);
+    RUN_TEST(test_ADC_immediate_clears_overflow_flag);
+    RUN_TEST(test_ADC_immediate_returns_two_cycles);
     return UNITY_END();
 }
 
