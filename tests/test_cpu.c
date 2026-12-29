@@ -8353,6 +8353,7 @@ void test_ADC_immediate_returns_two_cycles(void)
     TEST_ASSERT_EQUAL(2, cycle);
 }
 
+/** ADC Immediate tests **********************************************************************************/
 void test_ADC_zero_page_adds_accumulator_and_operand(void)
 {
     CPU cpu;
@@ -8371,6 +8372,27 @@ void test_ADC_zero_page_adds_accumulator_and_operand(void)
     cpu_step(&cpu, mem);
 
     TEST_ASSERT_EQUAL_HEX8(0x43, cpu.A);
+}
+
+void test_ADC_zero_page_adds_carry_flag_when_set(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x42;
+    mem[0x8002] = 0x65;
+    mem[0x8003] = 0x10;
+    mem[0x0010] = 0x01;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    set_flag(&cpu, FLAG_C);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_EQUAL_HEX8(0x44, cpu.A);
 }
 int main(void) {
 
@@ -8966,6 +8988,7 @@ int main(void) {
 
     //Zero-page
     RUN_TEST(test_ADC_zero_page_adds_accumulator_and_operand);
+    RUN_TEST(test_ADC_zero_page_adds_carry_flag_when_set);
     return UNITY_END();
 }
 
