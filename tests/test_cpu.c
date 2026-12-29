@@ -8520,6 +8520,66 @@ void test_ADC_zero_page_clears_negative_flag(void)
     TEST_ASSERT_BITS(FLAG_Z, 0b00000000, cpu.P);
     TEST_ASSERT_BITS(FLAG_N, 0b00000000, cpu.P);
 }
+
+void test_ADC_zero_page_sets_overflow_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x50;
+    mem[0x8002] = 0x65;
+    mem[0x8003] = 0x60;
+    mem[0x0060] = 0x50;
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_V, 0b01000000, cpu.P);
+}
+
+void test_ADC_zero_page_clears_overflow_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x01;
+    mem[0x8002] = 0x65;
+    mem[0x8003] = 0x60;
+    mem[0x0060] = 0x01;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    set_flag(&cpu,FLAG_V);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_V, 0b00000000, cpu.P);
+}
+
+void test_ADC_zero_page_returns_three_cycles(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x42;
+    mem[0x8002] = 0x65;
+    mem[0x8003] = 0x01;
+    mem[0x0001] = 0x01;   // value at zero page address 0x01
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    int cycle = cpu_step(&cpu, mem);
+
+    TEST_ASSERT_EQUAL(3, cycle);
+}
 int main(void) {
 
     UNITY_BEGIN();
@@ -9121,6 +9181,9 @@ int main(void) {
     RUN_TEST(test_ADC_zero_page_sets_negative_flag);
     RUN_TEST(test_ADC_zero_page_clears_zero_flag);
     RUN_TEST(test_ADC_zero_page_clears_negative_flag);
+    RUN_TEST(test_ADC_zero_page_sets_overflow_flag);
+    RUN_TEST(test_ADC_zero_page_clears_overflow_flag);
+    RUN_TEST(test_ADC_zero_page_returns_three_cycles);
     return UNITY_END();
 }
 
