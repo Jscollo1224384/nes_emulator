@@ -793,6 +793,20 @@ int op_adc_zero_page(CPU *cpu, uint8_t *mem)
     update_zero_negative_flags(cpu, cpu->A);
     return 3;
 }
+
+// ADC zero-page (0x75) -Takes the next byte as a zero page address, adds the X register as an offset
+// (wrapping within zero page), and adds the value at that address plus the carry flag to the accumulator.
+int op_adc_zero_page_x(CPU *cpu, uint8_t *mem)
+{
+    uint8_t address = mem[cpu->PC++];
+    uint8_t value = mem[(uint8_t)(address + cpu->X)];
+    uint16_t result = cpu->A + value + get_flag(cpu, FLAG_C);
+    update_carry_flag(cpu, result);
+    update_overflow_flag(cpu, cpu->A, value, result);
+    cpu->A = result & 0xFF;
+    update_zero_negative_flags(cpu, cpu->A);
+    return 4;
+}
 // Default handler for unimplemented opcodes
 int op_unimplemented(CPU *cpu, uint8_t *mem)
 {
@@ -879,4 +893,5 @@ const OpcodeEntry opcode_table[256] = {
     [0x51] = { op_eor_indirect_y,  "EOR Indirect Y"  },
     [0x69] = { op_adc_immediate,   "ADC Immediate"   },
     [0x65] = { op_adc_zero_page,   "ADC Zero Page"   },
+    [0x75] = { op_adc_zero_page_x, "ADC Zero page X" }
 };
