@@ -8352,6 +8352,26 @@ void test_ADC_immediate_returns_two_cycles(void)
 
     TEST_ASSERT_EQUAL(2, cycle);
 }
+
+void test_ADC_zero_page_adds_accumulator_and_operand(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x42;
+    mem[0x8002] = 0x65;
+    mem[0x8003] = 0x01;
+    mem[0x0001] = 0x01;   // value at zero page address 0x01
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_EQUAL_HEX8(0x43, cpu.A);
+}
 int main(void) {
 
     UNITY_BEGIN();
@@ -8945,6 +8965,7 @@ int main(void) {
     RUN_TEST(test_ADC_immediate_returns_two_cycles);
 
     //Zero-page
+    RUN_TEST(test_ADC_zero_page_adds_accumulator_and_operand);
     return UNITY_END();
 }
 
