@@ -8434,6 +8434,48 @@ void test_ADC_zero_page_clears_carry_flag(void)
 
     TEST_ASSERT_BITS(FLAG_C, 0b00000000, cpu.P);
 }
+
+void test_ADC_zero_page_sets_zero_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x00;
+    mem[0x8002] = 0x65;
+    mem[0x8003] = 0x40;
+    mem[0x0040] = 0x00;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_Z, 0b00000010, cpu.P);
+    TEST_ASSERT_BITS(FLAG_N, 0b00000000, cpu.P);
+}
+
+void test_ADC_zero_page_sets_negative_flag(void)
+{
+    CPU cpu;
+    uint8_t mem[0x10000] = {0};
+
+    mem[0xFFFC] = 0x00;
+    mem[0xFFFD] = 0x80;
+    mem[0x8000] = 0xA9;
+    mem[0x8001] = 0x00;
+    mem[0x8002] = 0x65;
+    mem[0x8003] = 0x40;
+    mem[0x0040] = 0x80;
+
+    cpu_reset(&cpu, mem);
+    cpu_step(&cpu, mem);
+    cpu_step(&cpu, mem);
+
+    TEST_ASSERT_BITS(FLAG_Z, 0b00000000, cpu.P);
+    TEST_ASSERT_BITS(FLAG_N, 0b10000000, cpu.P);
+}
 int main(void) {
 
     UNITY_BEGIN();
@@ -9031,6 +9073,8 @@ int main(void) {
     RUN_TEST(test_ADC_zero_page_adds_carry_flag_when_set);
     RUN_TEST(test_ADC_zero_page_sets_carry_flag);
     RUN_TEST(test_ADC_zero_page_clears_carry_flag);
+    RUN_TEST(test_ADC_zero_page_sets_zero_flag);
+    RUN_TEST(test_ADC_zero_page_sets_negative_flag);
     return UNITY_END();
 }
 
