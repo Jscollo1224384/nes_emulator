@@ -807,6 +807,21 @@ int op_adc_zero_page_x(CPU *cpu, uint8_t *mem)
     update_zero_negative_flags(cpu, cpu->A);
     return 4;
 }
+
+// ADC absolute (0x6D) - Adds the value at a 16-bit address, plus carry, to the accumulator.
+int op_adc_absolute(CPU *cpu, uint8_t *mem)
+{
+    uint8_t low_byte = mem[cpu->PC++];
+    uint8_t high_byte = mem[cpu->PC++];
+    uint16_t address = ((uint16_t)(high_byte << 8) | low_byte);
+    uint8_t value = mem[address];
+    uint16_t result = cpu->A + value + get_flag(cpu, FLAG_C);
+    update_carry_flag(cpu, result);
+    update_overflow_flag(cpu, cpu->A, value, result);
+    cpu->A = result & 0xFF;
+    update_zero_negative_flags(cpu, cpu->A);
+    return 4;
+}
 // Default handler for unimplemented opcodes
 int op_unimplemented(CPU *cpu, uint8_t *mem)
 {
@@ -893,5 +908,6 @@ const OpcodeEntry opcode_table[256] = {
     [0x51] = { op_eor_indirect_y,  "EOR Indirect Y"  },
     [0x69] = { op_adc_immediate,   "ADC Immediate"   },
     [0x65] = { op_adc_zero_page,   "ADC Zero Page"   },
-    [0x75] = { op_adc_zero_page_x, "ADC Zero page X" }
+    [0x75] = { op_adc_zero_page_x, "ADC Zero page X" },
+    [0x6D] = { op_adc_absolute,    "ADC Absolute"    }
 };
